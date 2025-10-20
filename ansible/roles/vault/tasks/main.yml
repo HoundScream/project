@@ -1,0 +1,106 @@
+---
+- name: Install required packages
+  apt:
+    name:
+      - unzip
+      - jq
+      - curl
+    state: present
+    update_cache: yes
+
+- name: Copy Vault binary
+  copy:
+    src: vault.zip
+    dest: /tmp/vault.zip
+    mode: '0644'
+
+- name: Unzip Vault
+  unarchive:
+    src: /tmp/vault.zip
+    dest: /usr/local/bin/
+    remote_src: yes
+    mode: '0755'
+
+- name: Create Vault user
+  user:
+    name: vault
+    system: yes
+    shell: /bin/false
+    create_home: no
+
+- name: Create Vault directories
+  file:
+    path: "{{ item }}"
+    state: directory
+    owner: vault
+    group: vault
+    mode: '0755'
+  loop:
+    - /etc/vault.d
+    - /var/lib/vault
+    - /var/lib/vault/data
+
+- name: Configure Vault
+  copy:
+    content: |
+      ui = true
+      disable_mlock = true
+      
+      storage "file" {
+        path = "/var/lib/vault/data"
+      }
+      
+      listener "tcp" {
+        address     = "0.0.0.0:8200"
+        tls_disable = 1
+      }
+      
+      api_addr = "http://{{ ansible_host }}:8200"
+    dest: /etc/vault.d/vault.hcl
+    owner: vault
+    group: vault
+    mode: '0640'
+
+- name: Create Vault systemd service
+  copy:
+    content: |
+      [Unit]
+      Description=HashiCorp Vault
+      Documentation=https://www.vault.io/docs/
+      After=network.target
+      
+      [Service]
+      User=vault
+      Group=vault
+      ExecStart=/usr/local/bin/vault server -config=/etc/vault.d/vault.hcl
+      ExecReload=/bin/kill -HUP $MAINPID
+      KillMode=process
+      Restart=on-failure
+      RestartSec=5
+      LimitNOFILE=65536
+      
+      [Install]
+      WantedBy=multi-user.target
+    dest: /etc/systemd/system/vault.service
+    mode: '0644'
+
+- name: Reload systemd
+  systemd:
+    daemon_reload: yes
+
+- name: Start Vault service
+  systemd:
+    name: vault
+    state: restarted
+    enabled: yes
+
+- name: Wait for Vault to start
+  wait_for:
+    port: 8200
+    host: 0.0.0.0
+    delay: 5
+    timeout: 60
+
+- name: Display Vault UI URL
+  debug:
+    msg: "Vault UI: http://{{ ansible_host }}:8200"

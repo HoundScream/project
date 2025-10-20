@@ -1,0 +1,18 @@
+project_name: sockshop
+
+vault_addr: "http://84.252.129.147:8200"
+vault_internal_ip: "10.0.2.9"
+
+registry_id: crpbduhqeqt4770m0plj
+registry_endpoint: "cr.yandex/{{ registry_id }}"
+
+db_host: rc1a-r9jhqhh4hlkkt31f.mdb.yandexcloud.net
+db_port: 5432
+db_name: sockshop
+db_username: sockshop_user
+
+app_internal_ip: "10.0.2.7"
+monitoring_internal_ip: "10.0.2.13"
+
+vault_role_id: "9447d262-ed4b-f615-4b13-4724f92ab303"
+vault_secret_id: "23934c40-d32f-c3bd-fe8a-36fc9da7b4c4"

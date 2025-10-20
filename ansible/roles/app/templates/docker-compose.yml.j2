@@ -1,0 +1,183 @@
+version: '3.8'
+
+services:
+  front-end:
+    image: weaveworksdemos/front-end:0.3.12
+    hostname: front-end
+    restart: always
+    ports:
+      - "80:8079"
+    environment:
+      - SESSION_SECRET=${SESSION_SECRET:-defaultsecret}
+    networks:
+      - sockshop
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  catalogue:
+    image: weaveworksdemos/catalogue:0.3.5
+    hostname: catalogue
+    restart: always
+    environment:
+      - ZIPKIN=http://zipkin:9411/api/v1/spans
+    networks:
+      - sockshop
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  catalogue-db:
+    image: weaveworksdemos/catalogue-db:0.3.0
+    hostname: catalogue-db
+    restart: always
+    environment:
+      - MYSQL_ROOT_PASSWORD=${DB_PASSWORD:-defaultpassword}
+      - MYSQL_ALLOW_EMPTY_PASSWORD=false
+      - MYSQL_DATABASE=socksdb
+    networks:
+      - sockshop
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  carts:
+    image: weaveworksdemos/carts:0.4.8
+    hostname: carts
+    restart: always
+    environment:
+      - JAVA_OPTS=-Xms64m -Xmx128m -XX:+UseG1GC
+    networks:
+      - sockshop
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  carts-db:
+    image: mongo:4.4
+    hostname: carts-db
+    restart: always
+    networks:
+      - sockshop
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  orders:
+    image: weaveworksdemos/orders:0.4.7
+    hostname: orders
+    restart: always
+    environment:
+      - JAVA_OPTS=-Xms64m -Xmx128m -XX:+UseG1GC
+    networks:
+      - sockshop
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  orders-db:
+    image: mongo:4.4
+    hostname: orders-db
+    restart: always
+    networks:
+      - sockshop
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  shipping:
+    image: weaveworksdemos/shipping:0.4.8
+    hostname: shipping
+    restart: always
+    environment:
+      - JAVA_OPTS=-Xms64m -Xmx128m -XX:+UseG1GC
+    networks:
+      - sockshop
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  queue-master:
+    image: weaveworksdemos/queue-master:0.3.1
+    hostname: queue-master
+    restart: always
+    networks:
+      - sockshop
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  rabbitmq:
+    image: rabbitmq:3.8-management
+    hostname: rabbitmq
+    restart: always
+    ports:
+      - "15672:15672"
+    networks:
+      - sockshop
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  payment:
+    image: weaveworksdemos/payment:0.4.3
+    hostname: payment
+    restart: always
+    networks:
+      - sockshop
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  user:
+    image: weaveworksdemos/user:0.4.7
+    hostname: user
+    restart: always
+    environment:
+      - MONGO_HOST=user-db:27017
+    networks:
+      - sockshop
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  user-db:
+    image: weaveworksdemos/user-db:0.4.0
+    hostname: user-db
+    restart: always
+    networks:
+      - sockshop
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  sockshop:
+    driver: bridge
+

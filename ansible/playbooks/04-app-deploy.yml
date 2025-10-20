@@ -1,0 +1,6 @@
+---
+- name: Deploy Sock Shop Application
+  hosts: app
+  become: yes
+  roles:
+    - app

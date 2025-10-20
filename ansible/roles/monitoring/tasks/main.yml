@@ -1,0 +1,80 @@
+---
+- name: Create monitoring directory
+  file:
+    path: /opt/monitoring
+    state: directory
+    owner: ubuntu
+    group: ubuntu
+    mode: '0755'
+
+- name: Copy Prometheus config
+  template:
+    src: prometheus.yml.j2
+    dest: /opt/monitoring/prometheus.yml
+    owner: ubuntu
+    group: ubuntu
+    mode: '0644'
+
+- name: Copy Prometheus alert rules
+  template:
+    src: alert.rules.yml.j2
+    dest: /opt/monitoring/alert.rules.yml
+    owner: ubuntu
+    group: ubuntu
+    mode: '0644'
+
+- name: Copy Loki config
+  template:
+    src: loki-config.yml.j2
+    dest: /opt/monitoring/loki-config.yml
+    owner: ubuntu
+    group: ubuntu
+    mode: '0644'
+
+- name: Copy Grafana datasources
+  template:
+    src: datasources.yml.j2
+    dest: /opt/monitoring/datasources.yml
+    owner: ubuntu
+    group: ubuntu
+    mode: '0644'
+
+- name: Copy monitoring docker-compose
+  template:
+    src: docker-compose-monitoring.yml.j2
+    dest: /opt/monitoring/docker-compose.yml
+    owner: ubuntu
+    group: ubuntu
+    mode: '0644'
+
+- name: Add ubuntu user to docker group
+  user:
+    name: ubuntu
+    groups: docker
+    append: yes
+
+- name: Reset ssh connection to apply group changes
+  meta: reset_connection
+
+- name: Start monitoring stack
+  shell: |
+    cd /opt/monitoring
+    docker-compose up -d
+  become: yes
+  become_user: ubuntu
+
+- name: Wait for Grafana to start
+  wait_for:
+    port: 3000
+    delay: 10
+    timeout: 120
+
+- name: Get external IP
+  set_fact:
+    monitoring_external_ip: "{{ hostvars[inventory_hostname]['ansible_host'] }}"
+
+- name: Display monitoring URLs
+  debug:
+    msg:
+      - "Grafana: http://{{ monitoring_external_ip }}:3000"
+      - "Prometheus: http://{{ monitoring_external_ip }}:9090"

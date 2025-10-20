@@ -1,0 +1,6 @@
+---
+- name: Setup HashiCorp Vault
+  hosts: vault
+  become: yes
+  roles:
+    - vault

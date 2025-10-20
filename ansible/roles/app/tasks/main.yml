@@ -1,0 +1,83 @@
+---
+- name: Install required packages
+  apt:
+    name:
+      - curl
+      - jq
+      - unzip
+    state: present
+    update_cache: yes
+
+- name: Copy Vault CLI binary
+  copy:
+    src: vault.zip
+    dest: /tmp/vault.zip
+    mode: '0644'
+
+- name: Unzip Vault CLI
+  unarchive:
+    src: /tmp/vault.zip
+    dest: /usr/local/bin/
+    remote_src: yes
+    mode: '0755'
+
+- name: Create application directory
+  file:
+    path: /opt/sockshop
+    state: directory
+    owner: ubuntu
+    group: ubuntu
+    mode: '0755'
+
+- name: Copy docker-compose file
+  template:
+    src: docker-compose.yml.j2
+    dest: /opt/sockshop/docker-compose.yml
+    owner: ubuntu
+    group: ubuntu
+    mode: '0644'
+
+- name: Create .env file
+  copy:
+    content: |
+      DB_HOST={{ db_host }}
+      DB_PORT={{ db_port }}
+      DB_NAME={{ db_name }}
+      DB_USER={{ db_username }}
+      DB_PASSWORD=placeholder
+      REGISTRY_ID={{ registry_id }}
+      SESSION_SECRET=placeholder
+    dest: /opt/sockshop/.env
+    owner: ubuntu
+    group: ubuntu
+    mode: '0600'
+
+- name: Pull Docker images
+  shell: |
+    cd /opt/sockshop
+    docker-compose pull
+  become: yes
+  become_user: ubuntu
+  ignore_errors: yes
+
+- name: Start application
+  shell: |
+    cd /opt/sockshop
+    docker-compose up -d
+  become: yes
+  become_user: ubuntu
+
+- name: Wait for application to be ready
+  wait_for:
+    port: 80
+    delay: 10
+    timeout: 120
+
+- name: Get external IP
+  set_fact:
+    app_external_ip: "{{ hostvars[inventory_hostname]['ansible_host'] }}"
+
+- name: Display application URL
+  debug:
+    msg: "Application URL: http://{{ app_external_ip }}"
+
